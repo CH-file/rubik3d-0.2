@@ -5,31 +5,193 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Khối Rubik 3D</title>
 <style>
-:root{--bg:#f3f1ec;--fg:#1f1d1a;--btn:#ffffff;--bd:#d8d4cb;--ac:#2d6cdf;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16171a;--fg:#ecebe7;--btn:#25272c;--bd:#3a3d44;--ac:#6b9cff;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#16171a;--fg:#ecebe7;--btn:#25272c;--bd:#3a3d44;--ac:#6b9cff;color-scheme:dark}
+:root{
+  --bg:#edf1f7;--fg:#172033;--muted:#78839a;--btn:rgba(255,255,255,.82);
+  --bd:rgba(151,163,184,.28);--ac:#5875e8;--ac2:#8b5cf6;
+  box-sizing:border-box
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121521;--fg:#edf2ff;--muted:#9aa5be;--btn:rgba(38,43,62,.82);
+    --bd:rgba(173,184,216,.16);--ac:#738df3;--ac2:#a78bfa;color-scheme:dark
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121521;--fg:#edf2ff;--muted:#9aa5be;--btn:rgba(38,43,62,.82);
+  --bd:rgba(173,184,216,.16);--ac:#738df3;--ac2:#a78bfa;color-scheme:dark
+}
+*{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-header{padding:12px 16px 0;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-h1{font-size:18px;margin:0;font-weight:600}
-#cnt{font-size:13px;opacity:.7}
-#stage{flex:1;min-height:0;position:relative;touch-action:none;cursor:grab}
+body{
+  background:
+    radial-gradient(circle at 12% 10%,rgba(91,117,232,.15),transparent 25rem),
+    radial-gradient(circle at 88% 85%,rgba(168,85,247,.12),transparent 24rem),
+    var(--bg);
+  color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  display:flex;flex-direction:column;overflow:hidden
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.32;
+  background-image:radial-gradient(var(--fg) .55px,transparent .55px);
+  background-size:22px 22px;mask-image:linear-gradient(to bottom,black,transparent 75%)
+}
+header{
+  height:72px;padding:max(14px,env(safe-area-inset-top,14px)) 24px 8px;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  position:relative;z-index:2
+}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-mark{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  color:#fff;font-weight:800;font-size:16px;
+  background:linear-gradient(135deg,#ff6b6b 0 33%,#ffd166 33% 66%,#5875e8 66%);
+  box-shadow:0 8px 24px rgba(88,117,232,.24);transform:rotate(-4deg)
+}
+h1{font-size:20px;margin:0;font-weight:750;letter-spacing:-.35px}
+#cnt{
+  padding:7px 11px;border:1px solid var(--bd);border-radius:999px;
+  background:var(--btn);backdrop-filter:blur(12px);font-size:12px;
+  color:var(--muted);box-shadow:0 5px 18px rgba(47,55,77,.06)
+}
+#stage{
+  flex:1;min-height:0;position:relative;touch-action:none;cursor:grab;
+  margin:0 20px;border:1px solid var(--bd);border-radius:24px;
+  overflow:hidden;background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.04));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 18px 50px rgba(50,63,96,.12)
+}
+#stage::after{
+  content:"";position:absolute;left:50%;bottom:10%;width:62%;height:10%;
+  transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse,rgba(40,48,75,.14),transparent 70%);
+  filter:blur(9px);pointer-events:none
+}
 #stage canvas{display:block;width:100%;height:100%}
-.hint{text-align:center;font-size:12.5px;opacity:.65;padding:0 16px 8px}
-#ctl{padding:0 12px 14px;display:flex;flex-direction:column;gap:8px;align-items:center}
-.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:100%}
-button{font:inherit;font-size:14px;min-width:42px;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--btn);color:var(--fg);cursor:pointer}
-button:active{transform:scale(.96)}
-button.p{background:var(--ac);border-color:var(--ac);color:#fff}
+.map-card{
+  --map-tile:12px;position:absolute;top:14px;right:14px;z-index:2;
+  padding:10px;border:1px solid var(--bd);border-radius:16px;
+  background:rgba(248,250,255,.84);backdrop-filter:blur(14px);
+  box-shadow:0 10px 28px rgba(35,45,72,.14);color:var(--fg);
+  cursor:default;touch-action:manipulation
+}
+@media (prefers-color-scheme:dark){.map-card{background:rgba(25,29,43,.88)}}
+:root[data-theme="dark"] .map-card{background:rgba(25,29,43,.88)}
+.map-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.map-title{font-size:11px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}
+.map-zoom{display:flex;align-items:center;gap:5px}
+.fold-toggle{display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--fg);font:700 22px/1 system-ui,sans-serif;cursor:pointer;transform:rotate(0deg);transition:color .14s,transform .14s}.fold-toggle:hover{color:var(--ac)}.fold-toggle.is-open{transform:rotate(90deg)}#tg{position:absolute;top:8px;left:8px;z-index:5}
+.map-card.collapsed #mapNet,.map-card.collapsed .map-zoom{display:none}
+.map-card.collapsed .map-head{margin:0}
+.map-zoom button{
+  width:24px;min-width:24px;height:24px;padding:0;border-radius:7px;
+  font-size:15px;line-height:1;box-shadow:none
+}
+#mapZoom{min-width:34px;text-align:center;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.map-net{display:grid;grid-template-columns:repeat(4,max-content);grid-template-rows:repeat(3,max-content);gap:3px}
+.map-face{
+  position:relative;display:grid;grid-template-columns:repeat(3,var(--map-tile));
+  grid-template-rows:repeat(3,var(--map-tile));gap:2px;padding:3px;
+  border-radius:6px;background:#171922;box-shadow:0 2px 6px rgba(0,0,0,.2)
+}
+.map-face::after{
+  content:attr(data-label);position:absolute;left:5px;top:4px;
+  color:#fff;font:700 7px/1 system-ui,sans-serif;text-shadow:0 1px 3px #000;
+  pointer-events:none;opacity:.8
+}
+.map-tile{border-radius:2px;background:#292c36;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+#map-py{grid-column:2;grid-row:1}
+#map-nx{grid-column:1;grid-row:2}
+#map-pz{grid-column:2;grid-row:2}
+#map-px{grid-column:3;grid-row:2}
+#map-nz{grid-column:4;grid-row:2}
+#map-ny{grid-column:2;grid-row:3}
+.hint{
+  position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);
+  transform:translateX(-50%);width:max-content;max-width:calc(100% - 48px);
+  z-index:3;padding:7px 12px;border:1px solid var(--bd);border-radius:999px;
+  background:rgba(255,255,255,.58);backdrop-filter:blur(10px);
+  text-align:center;font-size:11.5px;color:var(--muted);
+  box-shadow:0 7px 24px rgba(50,63,96,.08)
+}
+@media (prefers-color-scheme:dark){.hint{background:rgba(29,33,48,.72)}}
+:root[data-theme="dark"] .hint{background:rgba(29,33,48,.72)}
+#ctl{
+  position:relative;z-index:4;width:min(calc(100% - 40px),1120px);
+  margin:8px auto max(10px,env(safe-area-inset-bottom,10px));padding:38px 12px 10px;
+  display:flex;flex-direction:column;gap:9px;align-items:center;
+  border:1px solid var(--bd);border-radius:18px;background:var(--btn);
+  backdrop-filter:blur(14px);box-shadow:0 10px 28px rgba(35,45,72,.08)
+}
+.row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:100%}
+#mv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;width:100%;align-items:center}
+.move-group{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.move-label{font-size:9px;font-weight:750;letter-spacing:.09em;color:var(--muted);text-transform:uppercase}
+.move-row{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+.move-row button{min-width:30px;padding-left:5px;padding-right:5px}
+button{
+  touch-action:manipulation;font:inherit;font-size:13px;font-weight:650;
+  min-width:34px;height:34px;padding:6px 8px;border-radius:9px;
+  border:1px solid var(--bd);background:var(--btn);color:var(--fg);
+  cursor:pointer;box-shadow:0 4px 12px rgba(50,63,96,.055);
+  backdrop-filter:blur(10px);transition:transform .14s,box-shadow .14s,border-color .14s
+}
+button:hover{transform:translateY(-1px);border-color:rgba(88,117,232,.48);box-shadow:0 7px 16px rgba(50,63,96,.12)}
+button:active{transform:scale(.94)}
+button.p{
+  color:#fff;border:0;background:linear-gradient(135deg,var(--ac),var(--ac2));
+  box-shadow:0 8px 18px rgba(88,117,232,.24)
+}
+@media(max-width:700px){
+  header{height:58px;padding:9px 12px 5px}
+  .brand-mark{width:34px;height:34px;border-radius:10px}
+  h1{font-size:16px}
+  #stage{margin:0 8px;border-radius:18px}
+  .hint{bottom:calc(env(safe-area-inset-bottom,0px) + 112px);max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ctl{padding:7px 6px max(8px,env(safe-area-inset-bottom,8px));gap:5px}
+  .row{gap:4px}
+  #stage{margin:0 8px;border-radius:18px}
+  .map-card{--map-tile:8px;top:8px;right:8px;padding:8px;border-radius:13px}
+  .map-head{margin-bottom:6px}
+  .map-face{gap:1px;padding:2px;border-radius:5px}
+  .map-face::after{left:4px;top:3px}
+  #ctl{width:calc(100% - 16px);margin:6px auto max(8px,env(safe-area-inset-bottom,8px));padding:36px 7px 8px}
+  #mv{grid-template-columns:1fr;gap:6px}
+  .move-group{width:100%;flex-direction:row;justify-content:space-between;gap:5px}
+  .move-label{min-width:78px;text-align:left;font-size:8px}
+  .move-row{justify-content:flex-end;gap:2px}
+  button{height:32px;min-width:29px;padding:4px 6px;font-size:11px;border-radius:8px}
+}
+@media(max-height:650px){
+  header{height:52px}
+  .hint{display:none}
+    #ctl{gap:5px;padding-top:36px;padding-bottom:6px}
+    .move-label{display:none}
+}
 </style>
 </head>
 <body>
-<header><h1>Khối Rubik 3D</h1><span id="cnt">0 lượt xoay</span></header>
-<div id="stage"></div>
+<header>
+  <div class="brand"><div class="brand-mark">3D</div><h1>Khối Rubik</h1></div>
+  <span id="cnt">0 lượt xoay</span>
+</header>
+<div id="stage">
+  <aside class="map-card" id="mapCard" aria-label="Bản đồ Rubik 2D">
+    <div class="map-head">
+      <span class="map-title">Bản đồ 2D</span>
+      <div class="map-zoom">
+        <button type="button" id="mapZoomOut" aria-label="Thu nhỏ bản đồ">−</button>
+        <span id="mapZoom">100%</span>
+        <button type="button" id="mapZoomIn" aria-label="Phóng to bản đồ">+</button>
+      </div>
+      <span class="fold-toggle is-open" id="mapClose" role="button" tabindex="0" aria-label="Thu gọn bản đồ" aria-expanded="true">›</span>
+    </div>
+    <div class="map-net" id="mapNet" role="img" aria-label="Sơ đồ sáu mặt Rubik"></div>
+  </aside>
+</div>
 <div class="hint">Kéo một ô màu để xoay lớp · kéo nền để xoay góc nhìn · cuộn để thu phóng · phím: Shift = ngược chiều, Alt + R/L/U/D = r/l/u/d · các nút xoay theo hướng nhìn hiện tại</div>
 <div id="ctl">
-  <div id="mv" style="display:flex;flex-direction:column;gap:6px;align-items:center"></div>
-  <div class="row"><button class="p" id="sh">Xáo trộn</button><button id="rs">Đặt lại</button></div>
+  <span class="fold-toggle is-open" id="tg" role="button" tabindex="0" aria-label="Ẩn nút xoay" aria-expanded="true" title="Ẩn nút xoay">›</span>
+  <div id="mv"></div>
+  <div class="row action-row"><button class="p" id="sh">Xáo trộn</button><button id="rs">Đặt lại</button></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -48,8 +210,10 @@ stage.appendChild(renderer.domElement);
 const el=renderer.domElement;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(40,1,0.1,100);
-scene.add(new THREE.AmbientLight(0xffffff,0.8));
-const dl=new THREE.DirectionalLight(0xffffff,0.55);dl.position.set(5,8,6);scene.add(dl);
+scene.add(new THREE.AmbientLight(0xffffff,0.42));
+scene.add(new THREE.HemisphereLight(0xeaf0ff,0x353142,0.9));
+const dl=new THREE.DirectionalLight(0xffffff,0.95);dl.position.set(5,8,6);scene.add(dl);
+const rimLight=new THREE.DirectionalLight(0x9db8ff,0.45);rimLight.position.set(-5,2,-4);scene.add(rimLight);
 
 const viewQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.55,-0.75,0,'YXZ'));
 let zoom=1,fit=1;
@@ -67,10 +231,107 @@ function resize(){
 new ResizeObserver(resize).observe(stage);
 
 const cubies=[];
-const bodyGeo=new THREE.BoxGeometry(0.97,0.97,0.97);
-const bodyMat=new THREE.MeshLambertMaterial({color:0x111111});
-const stGeo=new THREE.PlaneGeometry(0.84,0.84);
-const mats={};for(const k in COLORS)mats[k]=new THREE.MeshLambertMaterial({color:COLORS[k]});
+function roundedBoxGeometry(size,radius,segments){
+  const geometry=new THREE.BoxGeometry(size,size,size,segments,segments,segments);
+  const position=geometry.attributes.position;
+  const normal=geometry.attributes.normal;
+  const half=size/2,inner=half-radius;
+  for(let i=0;i<position.count;i++){
+    const p=new THREE.Vector3(position.getX(i),position.getY(i),position.getZ(i));
+    const core=new THREE.Vector3(
+      THREE.MathUtils.clamp(p.x,-inner,inner),
+      THREE.MathUtils.clamp(p.y,-inner,inner),
+      THREE.MathUtils.clamp(p.z,-inner,inner)
+    );
+    const n=p.sub(core).normalize();
+    p.copy(core).addScaledVector(n,radius);
+    position.setXYZ(i,p.x,p.y,p.z);
+    normal.setXYZ(i,n.x,n.y,n.z);
+  }
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+function roundedSquare(size,radius){
+  const h=size/2,s=new THREE.Shape();
+  s.moveTo(-h+radius,-h);
+  s.lineTo(h-radius,-h);s.quadraticCurveTo(h,-h,h,-h+radius);
+  s.lineTo(h,h-radius);s.quadraticCurveTo(h,h,h-radius,h);
+  s.lineTo(-h+radius,h);s.quadraticCurveTo(-h,h,-h,h-radius);
+  s.lineTo(-h,-h+radius);s.quadraticCurveTo(-h,-h,-h+radius,-h);
+  return new THREE.ShapeGeometry(s,5);
+}
+const bodyGeo=roundedBoxGeometry(0.96,0.085,12);
+const bodyMat=new THREE.MeshPhongMaterial({color:0x171922,shininess:48,specular:0x555b70});
+const frameGeo=roundedSquare(0.86,0.075);
+const stGeo=roundedSquare(0.80,0.065);
+const frameMat=new THREE.MeshPhongMaterial({color:0x292c36,shininess:35,specular:0x60677a});
+const mats={};for(const k in COLORS)mats[k]=new THREE.MeshPhongMaterial({color:COLORS[k],shininess:75,specular:0x777777});
+
+const MAP_BASIS={
+  px:{right:[0,0,-1],up:[0,1,0]},
+  nx:{right:[0,0,1],up:[0,1,0]},
+  py:{right:[1,0,0],up:[0,0,-1]},
+  ny:{right:[1,0,0],up:[0,0,1]},
+  pz:{right:[1,0,0],up:[0,1,0]},
+  nz:{right:[-1,0,0],up:[0,1,0]}
+};
+const MAP_FACE_INFO=[
+  ['py','U','Trên'],['nx','L','Trái'],['pz','F','Trước'],
+  ['px','R','Phải'],['nz','B','Sau'],['ny','D','Dưới']
+];
+const mapNet=document.getElementById('mapNet'),mapCard=document.getElementById('mapCard');
+const mapTiles={};
+for(const [key,label,name] of MAP_FACE_INFO){
+  const face=document.createElement('div');
+  face.className='map-face';face.id='map-'+key;face.dataset.label=label;
+  face.setAttribute('aria-label','Mặt '+name);
+  mapTiles[key]=[];
+  for(let row=0;row<3;row++){
+    mapTiles[key][row]=[];
+    for(let col=0;col<3;col++){
+      const tile=document.createElement('span');
+      tile.className='map-tile';face.appendChild(tile);mapTiles[key][row][col]=tile;
+    }
+  }
+  mapNet.appendChild(face);
+}
+let mapTileSize=window.matchMedia('(max-width: 700px)').matches?8:12;
+function setMapZoom(){
+  mapCard.style.setProperty('--map-tile',mapTileSize+'px');
+  document.getElementById('mapZoom').textContent=Math.round(mapTileSize/12*100)+'%';
+}
+document.getElementById('mapZoomIn').addEventListener('click',()=>{mapTileSize=Math.min(20,mapTileSize+2);setMapZoom();});
+document.getElementById('mapZoomOut').addEventListener('click',()=>{mapTileSize=Math.max(6,mapTileSize-2);setMapZoom();});
+setMapZoom();
+mapCard.addEventListener('pointerdown',e=>e.stopPropagation());
+document.getElementById('tg').addEventListener('pointerdown',e=>e.stopPropagation());
+mapCard.addEventListener('wheel',e=>e.stopPropagation());
+
+function updateMiniMap(){
+  const stickers=Object.fromEntries(Object.keys(MAP_BASIS).map(key=>[key,[]]));
+  for(const cubie of cubies){
+    for(const sticker of cubie.children){
+      if(!sticker.userData.sticker)continue;
+      const n=sticker.getWorldDirection(new THREE.Vector3());
+      const axis=['x','y','z'].reduce((best,key)=>Math.abs(n[key])>Math.abs(n[best])?key:best,'x');
+      const faceKey=n[axis]>=0?`p${axis}`:`n${axis}`;
+      const basis=MAP_BASIS[faceKey];
+      const pos=cubie.position;
+      const dot=(v)=>pos.x*v[0]+pos.y*v[1]+pos.z*v[2];
+      const col=Math.round(dot(basis.right))+1;
+      const row=1-Math.round(dot(basis.up));
+      if(stickers[faceKey]&&row>=0&&row<3&&col>=0&&col<3){
+        stickers[faceKey].push({row,col,color:'#'+sticker.material.color.getHexString()});
+      }
+    }
+  }
+  for(const key of Object.keys(mapTiles)){
+    for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+      const cell=stickers[key].find(tile=>tile.row===row&&tile.col===col);
+      mapTiles[key][row][col].style.backgroundColor=cell?cell.color:'#292c36';
+    }
+  }
+}
 
 function build(){
   cubies.forEach(c=>scene.remove(c));cubies.length=0;
@@ -78,12 +339,16 @@ function build(){
     const m=new THREE.Mesh(bodyGeo,bodyMat);m.position.set(x,y,z);
     for(const f of FACES){
       if(f[1][0]*x+f[1][1]*y+f[1][2]*z!==1)continue;
+      const frame=new THREE.Mesh(frameGeo,frameMat);
+      frame.position.set(f[1][0]*0.484,f[1][1]*0.484,f[1][2]*0.484);
+      frame.rotation.set(f[2][0],f[2][1],f[2][2]);m.add(frame);
       const s=new THREE.Mesh(stGeo,mats[f[0]]);
-      s.position.set(f[1][0]*0.486,f[1][1]*0.486,f[1][2]*0.486);
+      s.position.set(f[1][0]*0.49,f[1][1]*0.49,f[1][2]*0.49);
       s.rotation.set(f[2][0],f[2][1],f[2][2]);s.userData.sticker=true;m.add(s);
     }
     scene.add(m);cubies.push(m);
   }
+  updateMiniMap();
 }
 build();
 
@@ -105,7 +370,7 @@ function finish(){
     mx.elements=mx.elements.map(v=>Math.abs(v)<0.5?0:Math.sign(v));
     c.quaternion.setFromRotationMatrix(mx);
   });
-  scene.remove(cur.pivot);cur=null;
+  scene.remove(cur.pivot);cur=null;updateMiniMap();
 }
 function tick(now){
   if(!cur&&queue.length)startMove(queue.shift(),queue.length>2?90:260);
@@ -182,21 +447,46 @@ stage.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(1.6,Math.max
 
 /* Nút bấm & bàn phím */
 const mv=document.getElementById('mv');
-for(const g of [['R','L','U','D','F','B'],['r','l','u','d'],['M','E'],['x','y','z']]){
-  const row=document.createElement('div');row.className='row';
-  for(const k of g)for(const p of [false,true]){
-    const b=document.createElement('button');b.textContent=k+(p?'′':'');
-    b.onclick=()=>face(k,p,true);row.appendChild(b);
+for(const group of [
+  {label:'Mặt ngoài',keys:['R','L','U','D','F','B']},
+  {label:'Lớp rộng & giữa',keys:['r','l','u','d','M','E']},
+  {label:'Xoay toàn khối',keys:['x','y','z']}
+]){
+  const section=document.createElement('div');section.className='move-group';
+  const label=document.createElement('span');label.className='move-label';label.textContent=group.label;
+  const row=document.createElement('div');row.className='move-row';
+  for(const k of group.keys)for(const p of [false,true]){
+    const b=document.createElement('button');b.type='button';b.textContent=k+(p?'′':'');
+    b.onclick=()=>{face(k,p,true);b.blur();};row.appendChild(b);
   }
-  mv.appendChild(row);
+  section.append(label,row);mv.appendChild(section);
 }
+const mapClose=document.getElementById('mapClose');
+mapClose.onclick=()=>{
+  const collapsed=mapCard.classList.toggle('collapsed');
+  mapClose.classList.toggle('is-open',!collapsed);
+  mapClose.setAttribute('aria-label',collapsed?'Mở bản đồ':'Thu gọn bản đồ');
+  mapClose.setAttribute('aria-expanded',String(!collapsed));
+};
+const tg=document.getElementById('tg');
+tg.onclick=()=>{
+  const hide=mv.style.display!=='none';
+  mv.style.display=hide?'none':'flex';
+  tg.classList.toggle('is-open',!hide);
+  tg.setAttribute('aria-label',hide?'Hiện nút xoay':'Ẩn nút xoay');
+  tg.setAttribute('aria-expanded',String(!hide));
+  tg.title=hide?'Hiện nút xoay':'Ẩn nút xoay';
+};
+[mapClose,tg].forEach(toggle=>toggle.addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle.click();}
+}));
 document.getElementById('sh').onclick=()=>{
   const ks='RLUDFB';
   for(let i=0;i<22;i++)face(ks[Math.floor(Math.random()*6)],Math.random()<.5,false);
 };
 document.getElementById('rs').onclick=()=>{queue.length=0;if(cur)finish();build();moves=0;cnt.textContent='0 lượt xoay';};
 addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||!e.code.startsWith('Key'))return;
+  if(e.repeat||e.ctrlKey||e.metaKey||!e.code.startsWith('Key'))return;
   let k=e.code.slice(3);
   if('XYZ'.includes(k)||(e.altKey&&'RLUD'.includes(k)))k=k.toLowerCase();
   if(MV[k]){e.preventDefault();face(k,e.shiftKey,true);}
