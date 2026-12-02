@@ -30,8 +30,9 @@ body{
   color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
   display:flex;flex-direction:column;overflow:hidden
 }
+#customBackground{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0}
 body::before{
-  content:"";position:fixed;inset:0;pointer-events:none;opacity:.32;
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.32;z-index:1;
   background-image:radial-gradient(var(--fg) .55px,transparent .55px);
   background-size:22px 22px;mask-image:linear-gradient(to bottom,black,transparent 75%)
 }
@@ -54,7 +55,7 @@ h1{font-size:20px;margin:0;font-weight:750;letter-spacing:-.35px}
   color:var(--muted);box-shadow:0 5px 18px rgba(47,55,77,.06)
 }
 #stage{
-  flex:1;min-height:0;position:relative;touch-action:none;cursor:grab;
+  flex:1;min-height:0;position:relative;z-index:1;touch-action:none;cursor:grab;
   margin:0 20px;border:1px solid var(--bd);border-radius:24px;
   overflow:hidden;background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.04));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 18px 50px rgba(50,63,96,.12)
@@ -129,8 +130,8 @@ h1{font-size:20px;margin:0;font-weight:750;letter-spacing:-.35px}
 .move-row button{min-width:30px;padding-left:5px;padding-right:5px}
 button{
   touch-action:manipulation;font:inherit;font-size:13px;font-weight:650;
-  min-width:34px;height:34px;padding:6px 8px;border-radius:9px;
-  border:1px solid var(--bd);background:var(--btn);color:var(--fg);
+  min-width:34px;height:34px;padding:6px 8px;border-radius:var(--button-radius,9px);
+  border:1px solid var(--bd);background:var(--button-color,var(--btn));color:var(--fg);
   cursor:pointer;box-shadow:0 4px 12px rgba(50,63,96,.055);
   backdrop-filter:blur(10px);transition:transform .14s,box-shadow .14s,border-color .14s
 }
@@ -140,6 +141,28 @@ button.p{
   color:#fff;border:0;background:linear-gradient(135deg,var(--ac),var(--ac2));
   box-shadow:0 8px 18px rgba(88,117,232,.24)
 }
+.header-actions{display:flex;align-items:center;gap:8px}
+#settingsDialog{width:min(680px,calc(100% - 24px));max-height:min(85vh,800px);padding:0;border:1px solid var(--bd);border-radius:20px;background:var(--bg);color:var(--fg);box-shadow:0 20px 80px rgba(0,0,0,.35)}
+#settingsDialog::backdrop{background:rgba(10,15,30,.6);backdrop-filter:blur(4px)}
+.settings-header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;background:var(--bg);border-bottom:1px solid var(--bd)}
+.settings-header h2{margin:0;font-size:18px}
+.settings-body{padding:4px 20px 20px}
+.settings-body details{margin:10px 0;border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.settings-body summary{padding:12px 14px;font-size:14px;font-weight:750;cursor:pointer}
+.settings-body details[open] summary{border-bottom:1px solid var(--bd)}
+.settings-content{padding:4px 14px 12px}
+#settingsDialog.adjusting-view{opacity:.12}
+#settingsDialog.adjusting-view::backdrop{background:transparent;backdrop-filter:none}
+.settings-body p{margin:5px 0 10px;color:var(--muted);font-size:12px}
+.settings-row{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap;font-size:13px}
+.settings-row label{min-width:150px}
+.settings-row input[type="range"]{flex:1;min-width:130px;accent-color:var(--ac)}
+.settings-row input[type="file"]{max-width:100%;font:inherit}
+.settings-row output{min-width:45px;text-align:right;font-variant-numeric:tabular-nums}
+.key-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:6px}
+.key-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border:1px solid var(--bd);border-radius:9px;font-size:12px}
+.key-item button{font-size:11px;max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key-item button.listening{outline:2px solid var(--ac)}
 @media(max-width:700px){
   header{height:58px;padding:9px 12px 5px}
   .brand-mark{width:34px;height:34px;border-radius:10px}
@@ -169,9 +192,10 @@ button.p{
 </style>
 </head>
 <body>
+<img id="customBackground" alt="" hidden>
 <header>
   <div class="brand"><div class="brand-mark">3D</div><h1>Khối Rubik</h1></div>
-  <span id="cnt">0 lượt xoay</span>
+  <div class="header-actions"><span id="cnt">0 lượt xoay</span><button type="button" id="openSettings" aria-label="Mở cài đặt">⚙ Cài đặt</button></div>
 </header>
 <div id="stage">
   <aside class="map-card" id="mapCard" aria-label="Bản đồ Rubik 2D">
@@ -193,6 +217,51 @@ button.p{
   <div id="mv"></div>
   <div class="row action-row"><button class="p" id="sh">Xáo trộn</button><button id="rs">Đặt lại</button></div>
 </div>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <div class="settings-header"><h2 id="settingsTitle">Cài đặt</h2><button type="button" id="closeSettings" aria-label="Đóng cài đặt">✕</button></div>
+  <div class="settings-body">
+    <details>
+      <summary>Setting phím</summary>
+      <div class="settings-content">
+      <p>Chọn một thao tác rồi nhấn phím muốn dùng. Có thể kết hợp Shift hoặc Alt; nhấn Esc để hủy. Nếu phím đã được dùng, thao tác cũ sẽ bỏ gán.</p>
+      <div id="keySettings" class="key-grid"></div>
+      <div class="settings-row"><button type="button" id="resetKeys">Khôi phục phím mặc định</button></div>
+      <p id="keyStatus" role="status" aria-live="polite"></p>
+      </div>
+    </details>
+    <details>
+      <summary>Giao diện</summary>
+      <div class="settings-content">
+      <div class="settings-row"><label for="backgroundFile">Ảnh hoặc video nền</label><input id="backgroundFile" type="file" accept="image/*,video/*"><button type="button" id="clearBackground">Xóa nền</button></div>
+      <p>Ảnh hoặc video chỉ được dùng trên thiết bị này trong phiên hiện tại.</p>
+      <div class="settings-row"><label for="backgroundOpacity">Độ mờ nền</label><input type="range" id="backgroundOpacity" min="0" max="100" value="0"><output id="backgroundOpacityValue">0%</output></div>
+      <div class="settings-row"><label for="buttonColor">Màu nút bấm</label><input type="color" id="buttonColor" value="#ffffff"><button type="button" id="resetButtonStyle">Mặc định</button></div>
+      <div class="settings-row"><label for="buttonRadius">Độ bo góc nút</label><input type="range" id="buttonRadius" min="0" max="20" value="9"><output id="buttonRadiusValue">9 px</output></div>
+      </div>
+    </details>
+    <details>
+      <summary>Âm thanh</summary>
+      <div class="settings-content">
+      <div class="settings-row"><label for="turnSoundFile">Âm thanh khi xoay</label><input id="turnSoundFile" type="file" accept="audio/*"><button type="button" id="clearTurnSound">Xóa âm thanh</button></div>
+      <div class="settings-row"><label for="turnSoundEnabled">Bật âm thanh khi xoay</label><input id="turnSoundEnabled" type="checkbox" checked></div>
+      <div class="settings-row"><label for="turnSoundVolume">Âm lượng</label><input type="range" id="turnSoundVolume" min="0" max="100" value="70"><output id="turnSoundVolumeValue">70%</output></div>
+      <div class="settings-row"><label for="videoSoundEnabled">Âm thanh video nền</label><input id="videoSoundEnabled" type="checkbox"><span id="videoSoundStatus" class="muted">Tắt tiếng</span></div>
+      <p>Tải tệp âm thanh để phát khi Rubik xoay. Âm thanh video nền chỉ bật được khi đang dùng video.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Độ nhạy &amp; Góc nhìn</summary>
+      <div class="settings-content">
+      <p>Hộp cài đặt sẽ mờ đi khi kéo thanh góc nhìn để bạn dễ thấy Rubik.</p>
+      <div class="settings-row"><label for="sensitivity">Độ nhạy xoay góc nhìn</label><input type="range" id="sensitivity" min="1" max="20" value="8"><output id="sensitivityValue">8</output></div>
+      <div class="settings-row"><label for="turnSensitivity">Độ nhạy kéo xoay lớp</label><input type="range" id="turnSensitivity" min="1" max="20" value="8"><output id="turnSensitivityValue">8</output></div>
+      <div class="settings-row"><label for="viewYaw">Góc ngang</label><input type="range" id="viewYaw" min="-180" max="180" value="-43"><output id="viewYawValue">-43°</output></div>
+      <div class="settings-row"><label for="viewPitch">Góc dọc</label><input type="range" id="viewPitch" min="-89" max="89" value="-32"><output id="viewPitchValue">-32°</output></div>
+      <button type="button" id="resetView">Góc nhìn mặc định</button>
+      </div>
+    </details>
+  </div>
+</dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const COLORS={px:0xc41e3a,nx:0xff6a13,py:0xffffff,ny:0xffd500,pz:0x009b48,nz:0x0046ad};
@@ -216,7 +285,7 @@ const dl=new THREE.DirectionalLight(0xffffff,0.95);dl.position.set(5,8,6);scene.
 const rimLight=new THREE.DirectionalLight(0x9db8ff,0.45);rimLight.position.set(-5,2,-4);scene.add(rimLight);
 
 const viewQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.55,-0.75,0,'YXZ'));
-let zoom=1,fit=1;
+let zoom=1,fit=1,orbitSensitivity=8,turnSensitivity=8;
 function placeCam(){
   const r=9*fit*zoom;
   camera.up.set(0,1,0).applyQuaternion(viewQ);
@@ -354,8 +423,37 @@ build();
 
 const queue=[];let cur=null,moves=0;
 const cnt=document.getElementById('cnt');
+const turnSoundFile=document.getElementById('turnSoundFile');
+const turnSoundEnabled=document.getElementById('turnSoundEnabled');
+const turnSoundVolume=document.getElementById('turnSoundVolume');
+let turnSoundUrl=null,turnSound=null;
+function playTurnSound(){
+  if(!turnSoundEnabled.checked||!turnSound)return;
+  turnSound.volume=Number(turnSoundVolume.value)/100;
+  turnSound.currentTime=0;
+  turnSound.play().catch(()=>{});
+}
+turnSoundFile.addEventListener('change',()=>{
+  const file=turnSoundFile.files[0];if(!file)return;
+  if(!file.type.startsWith('audio/')){turnSoundFile.value='';return;}
+  if(turnSoundUrl)URL.revokeObjectURL(turnSoundUrl);
+  turnSoundUrl=URL.createObjectURL(file);
+  turnSound=new Audio(turnSoundUrl);
+  turnSoundEnabled.checked=true;
+});
+document.getElementById('clearTurnSound').addEventListener('click',()=>{
+  if(turnSound)turnSound.pause();
+  turnSound=null;
+  if(turnSoundUrl){URL.revokeObjectURL(turnSoundUrl);turnSoundUrl=null;}
+  turnSoundFile.value='';
+});
+turnSoundVolume.addEventListener('input',()=>{
+  document.getElementById('turnSoundVolumeValue').textContent=turnSoundVolume.value+'%';
+  if(turnSound)turnSound.volume=Number(turnSoundVolume.value)/100;
+});
 function push(m,user){queue.push(m);if(user){moves++;cnt.textContent=moves+' lượt xoay';}}
 function startMove(m,dur){
+  playTurnSound();
   const pivot=new THREE.Object3D();scene.add(pivot);
   const group=cubies.filter(c=>m.layers.includes(Math.round(c.position[m.axis])));
   group.forEach(c=>pivot.attach(c));
@@ -424,11 +522,11 @@ stage.addEventListener('pointermove',e=>{
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(drag.mode==='orbit'){
     const up=new THREE.Vector3(0,1,0).applyQuaternion(viewQ);
-    viewQ.premultiply(new THREE.Quaternion().setFromAxisAngle(up,-dx*0.008));
+    viewQ.premultiply(new THREE.Quaternion().setFromAxisAngle(up,-dx*orbitSensitivity*0.001));
     const rt=new THREE.Vector3(1,0,0).applyQuaternion(viewQ);
-    viewQ.premultiply(new THREE.Quaternion().setFromAxisAngle(rt,-dy*0.008)).normalize();
-    drag.x=e.clientX;drag.y=e.clientY;placeCam();
-  }else if(!drag.done&&Math.hypot(dx,dy)>14){
+    viewQ.premultiply(new THREE.Quaternion().setFromAxisAngle(rt,-dy*orbitSensitivity*0.001)).normalize();
+    drag.x=e.clientX;drag.y=e.clientY;placeCam();syncViewControls();
+  }else if(!drag.done&&Math.hypot(dx,dy)>Math.max(3,22-turnSensitivity)){
     let best=null,bs=0;
     const base=drag.pos.clone().add(drag.n.clone().multiplyScalar(0.5));
     for(const a of ['x','y','z']){
@@ -471,7 +569,7 @@ mapClose.onclick=()=>{
 const tg=document.getElementById('tg');
 tg.onclick=()=>{
   const hide=mv.style.display!=='none';
-  mv.style.display=hide?'none':'flex';
+  mv.style.display=hide?'none':'';
   tg.classList.toggle('is-open',!hide);
   tg.setAttribute('aria-label',hide?'Hiện nút xoay':'Ẩn nút xoay');
   tg.setAttribute('aria-expanded',String(!hide));
@@ -485,12 +583,144 @@ document.getElementById('sh').onclick=()=>{
   for(let i=0;i<22;i++)face(ks[Math.floor(Math.random()*6)],Math.random()<.5,false);
 };
 document.getElementById('rs').onclick=()=>{queue.length=0;if(cur)finish();build();moves=0;cnt.textContent='0 lượt xoay';};
+const settingsDialog=document.getElementById('settingsDialog');
+const keySettings=document.getElementById('keySettings');
+const keyStatus=document.getElementById('keyStatus');
+const moveNames=['R','L','U','D','F','B','r','l','u','d','M','E','x','y','z'];
+let bindings={},waitingFor=null;
+function defaultBindings(){
+  const result={};
+  for(const name of moveNames)for(const prime of [false,true]){
+    const alt='rlud'.includes(name);
+    result[name+(prime?"'":'')]={code:'Key'+name.toUpperCase(),shift:prime,alt};
+  }
+  return result;
+}
+function keyText(binding){
+  if(!binding)return 'Chưa gán';
+  const key=binding.code.replace(/^Key/,'').replace(/^Digit/,'');
+  return (binding.alt?'Alt + ':'')+(binding.shift?'Shift + ':'')+key;
+}
+function sameKey(a,b){return a&&b&&a.code===b.code&&a.shift===b.shift&&a.alt===b.alt;}
+function renderKeySettings(){
+  keySettings.replaceChildren();
+  for(const name of moveNames)for(const prime of [false,true]){
+    const id=name+(prime?"'":'');
+    const item=document.createElement('div');item.className='key-item';
+    const label=document.createElement('span');label.textContent=name+(prime?'′':'');
+    const button=document.createElement('button');button.type='button';
+    button.textContent=waitingFor===id?'Nhấn phím…':keyText(bindings[id]);
+    button.setAttribute('aria-label','Đổi phím cho '+label.textContent);
+    if(waitingFor===id)button.classList.add('listening');
+    button.onclick=()=>{waitingFor=id;keyStatus.textContent='Nhấn phím mới cho '+label.textContent;renderKeySettings();};
+    item.append(label,button);keySettings.appendChild(item);
+  }
+}
+function resetBindings(){bindings=defaultBindings();waitingFor=null;renderKeySettings();keyStatus.textContent='Đã khôi phục phím mặc định.';}
+resetBindings();
+document.getElementById('resetKeys').onclick=resetBindings;
+document.getElementById('openSettings').onclick=()=>{settingsDialog.showModal();};
+document.getElementById('closeSettings').onclick=()=>settingsDialog.close();
+settingsDialog.addEventListener('close',()=>{waitingFor=null;renderKeySettings();});
 addEventListener('keydown',e=>{
-  if(e.repeat||e.ctrlKey||e.metaKey||!e.code.startsWith('Key'))return;
-  let k=e.code.slice(3);
-  if('XYZ'.includes(k)||(e.altKey&&'RLUD'.includes(k)))k=k.toLowerCase();
-  if(MV[k]){e.preventDefault();face(k,e.shiftKey,true);}
+  if(waitingFor){
+    if(e.key==='Escape'){e.preventDefault();waitingFor=null;keyStatus.textContent='Đã hủy đổi phím.';renderKeySettings();return;}
+    if(['Shift','Alt','Control','Meta'].includes(e.key))return;
+    e.preventDefault();
+    if(e.repeat||e.ctrlKey||e.metaKey||!e.code){keyStatus.textContent='Hãy chọn phím khác, không dùng Ctrl hoặc Meta.';return;}
+    const binding={code:e.code,shift:e.shiftKey,alt:e.altKey};
+    for(const id of Object.keys(bindings))if(id!==waitingFor&&sameKey(bindings[id],binding))bindings[id]=null;
+    bindings[waitingFor]=binding;
+    keyStatus.textContent='Đã gán '+keyText(binding)+' cho '+waitingFor+'.';
+    waitingFor=null;renderKeySettings();return;
+  }
+  if(settingsDialog.open||e.repeat||e.ctrlKey||e.metaKey||/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)||e.target.isContentEditable)return;
+  const binding={code:e.code,shift:e.shiftKey,alt:e.altKey};
+  const id=Object.keys(bindings).find(key=>sameKey(bindings[key],binding));
+  if(id){e.preventDefault();face(id[0],id.endsWith("'"),true);}
 });
+
+let backgroundUrl=null;
+const backgroundFile=document.getElementById('backgroundFile');
+const videoSoundEnabled=document.getElementById('videoSoundEnabled');
+const videoSoundStatus=document.getElementById('videoSoundStatus');
+function applyVideoSound(){
+  const video=document.getElementById('customBackground');
+  const isVideo=video.tagName==='VIDEO';
+  videoSoundEnabled.disabled=!isVideo;
+  videoSoundStatus.textContent=isVideo?(videoSoundEnabled.checked?'Bật tiếng':'Tắt tiếng'):'Chỉ dùng với video';
+  if(isVideo){video.muted=!videoSoundEnabled.checked;if(videoSoundEnabled.checked)video.play().catch(()=>{});}
+}
+videoSoundEnabled.addEventListener('change',applyVideoSound);
+function clearBackground(){
+  const background=document.getElementById('customBackground');
+  if(background.tagName==='VIDEO'){background.pause();background.removeAttribute('src');background.load();}
+  else background.removeAttribute('src');
+  background.hidden=true;
+  if(backgroundUrl){URL.revokeObjectURL(backgroundUrl);backgroundUrl=null;}
+  backgroundFile.value='';
+  videoSoundEnabled.checked=false;
+  applyVideoSound();
+}
+backgroundFile.addEventListener('change',()=>{
+  const file=backgroundFile.files[0];if(!file)return;
+  if(!file.type.startsWith('image/')&&!file.type.startsWith('video/')){clearBackground();return;}
+  const previous=document.getElementById('customBackground');
+  if(previous.tagName==='VIDEO'){previous.pause();previous.removeAttribute('src');previous.load();}
+  if(backgroundUrl)URL.revokeObjectURL(backgroundUrl);
+  backgroundUrl=URL.createObjectURL(file);
+  const media=document.createElement(file.type.startsWith('video/')?'video':'img');
+  media.id='customBackground';
+  if(media.tagName==='VIDEO'){media.autoplay=true;media.loop=true;media.muted=true;media.playsInline=true;}
+  else media.alt='';
+  media.src=backgroundUrl;previous.replaceWith(media);
+  if(media.tagName==='VIDEO')media.play().catch(()=>{});
+  applyVideoSound();
+});
+document.getElementById('clearBackground').onclick=clearBackground;
+const backgroundOpacity=document.getElementById('backgroundOpacity');
+function applyBackgroundOpacity(){
+  document.getElementById('customBackground').style.opacity=1-Number(backgroundOpacity.value)/100;
+  document.getElementById('backgroundOpacityValue').textContent=backgroundOpacity.value+'%';
+}
+backgroundOpacity.addEventListener('input',applyBackgroundOpacity);
+backgroundFile.addEventListener('change',applyBackgroundOpacity);
+const buttonColor=document.getElementById('buttonColor'),buttonRadius=document.getElementById('buttonRadius');
+buttonColor.addEventListener('input',()=>document.documentElement.style.setProperty('--button-color',buttonColor.value));
+buttonRadius.addEventListener('input',()=>{
+  document.documentElement.style.setProperty('--button-radius',buttonRadius.value+'px');
+  document.getElementById('buttonRadiusValue').textContent=buttonRadius.value+' px';
+});
+document.getElementById('resetButtonStyle').onclick=()=>{
+  document.documentElement.style.removeProperty('--button-color');
+  document.documentElement.style.removeProperty('--button-radius');
+  buttonColor.value='#ffffff';buttonRadius.value=9;document.getElementById('buttonRadiusValue').textContent='9 px';
+};
+const sensitivity=document.getElementById('sensitivity'),turnControl=document.getElementById('turnSensitivity');
+sensitivity.addEventListener('input',()=>{orbitSensitivity=Number(sensitivity.value);document.getElementById('sensitivityValue').textContent=sensitivity.value;});
+turnControl.addEventListener('input',()=>{turnSensitivity=Number(turnControl.value);document.getElementById('turnSensitivityValue').textContent=turnControl.value;});
+const viewYaw=document.getElementById('viewYaw'),viewPitch=document.getElementById('viewPitch');
+function syncViewControls(){
+  const euler=new THREE.Euler().setFromQuaternion(viewQ,'YXZ');
+  const yaw=Math.round(THREE.MathUtils.radToDeg(euler.y)),pitch=Math.round(THREE.MathUtils.radToDeg(euler.x));
+  viewYaw.value=yaw;viewPitch.value=pitch;
+  document.getElementById('viewYawValue').textContent=yaw+'°';
+  document.getElementById('viewPitchValue').textContent=pitch+'°';
+}
+function applyViewControls(){
+  viewQ.setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(Number(viewPitch.value)),THREE.MathUtils.degToRad(Number(viewYaw.value)),0,'YXZ'));
+  placeCam();syncViewControls();
+}
+viewYaw.addEventListener('input',applyViewControls);viewPitch.addEventListener('input',applyViewControls);
+for(const control of [viewYaw,viewPitch]){
+  control.addEventListener('pointerdown',()=>settingsDialog.classList.add('adjusting-view'));
+  control.addEventListener('pointerup',()=>settingsDialog.classList.remove('adjusting-view'));
+  control.addEventListener('pointercancel',()=>settingsDialog.classList.remove('adjusting-view'));
+  control.addEventListener('lostpointercapture',()=>settingsDialog.classList.remove('adjusting-view'));
+}
+settingsDialog.addEventListener('close',()=>settingsDialog.classList.remove('adjusting-view'));
+document.getElementById('resetView').onclick=()=>{viewQ.setFromEuler(new THREE.Euler(-0.55,-0.75,0,'YXZ'));placeCam();syncViewControls();};
+syncViewControls();
 </script>
 </body>
 </html>
